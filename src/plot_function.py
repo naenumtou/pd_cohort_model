@@ -343,7 +343,7 @@ def plot_stability_monthly(
         .reset_index()
         .assign(total = lambda x: x.groupby("month")["n"].transform("sum"))
         .assign(p = lambda x: x["n"] / x["total"])
-        .assign(month_next = lambda x: x["month"] + pd.DateOffset(months=1))
+        .assign(month_next = lambda x: x["month"] + pd.offsets.MonthEnd(1)) #Next month-end
         .sort_values(["month", "bin"], ascending = [True , False])
     )
     dist = pd.merge(
@@ -354,12 +354,13 @@ def plot_stability_monthly(
         right_on = ["month", "bin"],
         suffixes=("_t0", "_t1")
     )
-    p0 = np.clip(dist["p_t0"], 1e-6, dist["p_t0"])
-    p1 = np.clip(dist["p_t1"], 1e-6, dist["p_t1"])
+    p0 = dist["p_t0"].fillna(0).clip(lower = 1e-6)
+    p1 = dist["p_t1"].fillna(0).clip(lower = 1e-6) #Segment disappeared in next month --> near zero
     dist["psi"] = (p0 - p1) * np.log(p0 / p1)
 
     # Back-testing
-    psi = dist.groupby("month_t0")["psi"].sum()
+    last_month = dist["month_t0"].max() #No next month to compare
+    psi = dist[dist["month_t0"] < last_month].groupby("month_t0")["psi"].sum()
     portion = pd.pivot_table(
         data = dist,
         index = "month_t0",
@@ -481,7 +482,10 @@ def plot_lifetime(
     """
 
     # Plot
-    fig, axs = plt.subplots(2, int(len(data) / 2), figsize = (20, 8), sharex = True)
+    n_cols = int(np.ceil(len(data) / 2)) #Dynamic columns for any number of pools
+    fig, axs = plt.subplots(2, n_cols, figsize = (20, 8), sharex = True, squeeze = False)
+    for ax in axs.flat[len(data):]:
+        ax.set_visible(False) #Close un-used subplot
     for ax, (key, value) in zip(axs.flat, data.items()):
         val_long = (
             value
@@ -580,8 +584,11 @@ def plot_lifetime_comp(
         - N/A.
     """
 
-    fig, axs = plt.subplots(2, int(len(actual) / 2), figsize = (20, 8), sharex = False)
+    n_cols = int(np.ceil(len(actual) / 2)) #Dynamic columns for any number of pools
+    fig, axs = plt.subplots(2, n_cols, figsize = (20, 8), sharex = False, squeeze = False)
     fig.suptitle(plot_title)
+    for ax in axs.flat[len(actual):]:
+        ax.set_visible(False) #Close un-used subplot
     for ax, (key, actual_odr), (_, fitted_odr)in zip(axs.flat, actual.items(), fitted.items()):
         label = _extract_for_plot(key)
         ax.set_title(f"Segment - {label}")
@@ -655,8 +662,11 @@ def plot_unbias_lifetime(
         - N/A.
     """
 
-    fig, axs = plt.subplots(2, int(len(fitted) / 2), figsize = (20, 8), sharex = False)
+    n_cols = int(np.ceil(len(fitted) / 2)) #Dynamic columns for any number of pools
+    fig, axs = plt.subplots(2, n_cols, figsize = (20, 8), sharex = False, squeeze = False)
     fig.suptitle(plot_title)
+    for ax in axs.flat[len(fitted):]:
+        ax.set_visible(False) #Close un-used subplot
     
     for ax, (lifetime_key, lifetime_value) in zip(axs.flat, fitted.items()):
             
@@ -820,9 +830,11 @@ def plot_cluster_timeseries(
         - This function will be called in the src.regression_model in multivariate_selection().
     """
     
+    n_rows = int(np.ceil(result["Cluster"].nunique() / 3)) #Dynamic rows for any number of clusters
     fig, axs = plt.subplots(
-        int(result["Cluster"].max() / 3), 3, figsize = (20, 8),
-        sharex = True, sharey = True
+        n_rows, 3, figsize = (20, 8 / 3 * n_rows),
+        sharex = True, sharey = True,
+        squeeze = False
     )
     axs = axs.ravel()
     fig.suptitle("Multivariate analysis\n(Variables clustering)")
@@ -974,9 +986,13 @@ def plot_pit_comp(
     x = np.arange(1, len(next(iter(d1.values()))) + 1)
 
 
-    fig, axes = plt.subplots(3, int(n / 3), figsize = (20, 12), sharex = True)
+    n_cols = int(np.ceil(n / 3)) #Dynamic columns for any number of segments
+    fig, axes = plt.subplots(3, n_cols, figsize = (20, 12), sharex = True, squeeze = False)
     fig.suptitle(plot_title, y = 1)
     axes = axes.flatten()
+
+    for ax in axes[n:]:
+        ax.set_visible(False) #Close un-used subplot
 
     for ax, k in zip(axes, keys):
         unbias_line, = ax.plot(x, d1[k], linewidth = 1.5, linestyle = "--", alpha = 0.65) # Unbias

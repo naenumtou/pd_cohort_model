@@ -277,7 +277,7 @@ An MEV is performed the cluster analysis and retained if the variable meets the 
 - Top 2 highest R-Square per cluster
 
 <p align="center">
-<img width="1965" height="789" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/fwl_multivariate.png" />
+<img width="1965" height="1050" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/fwl_multivariate.png" />
 </p>
 
 For model development purposes, all possible combinations of factors across clusters will be evaluated. This exhaustive assessment ensures that the full space of candidate models is explored, thereby increasing the likelihood of identifying the optimal model specification.

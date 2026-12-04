@@ -227,7 +227,7 @@ def mev_transformation(
         )
     
     filename2 = "mev_sign_transformed"
-    data.to_parquet(
+    final_sign_transformed.to_parquet(
         f"../data/processed/{filename2}.parquet",
         engine = 'pyarrow'
         )
@@ -420,7 +420,7 @@ def single_regression(
 
     # Sign of MEV(s)
     sign_map = sign.set_index(mev_col)[sign_col].to_dict()
-    sign_mev = sign[sign_col].values
+    sign_mev = X.columns.map(sign_map).to_numpy(dtype = float) #Matched by MEV name, not by position
     
     # Selection
     passed = (p_values < p_threshold) & (r2 >= r2_threshold) & ((sign_mev == 0) | (coff / sign_mev > 0))
@@ -898,7 +898,9 @@ def select_models(
         - N/A.
     """
 
-    good_models = df.loc[mask, "model_name"].unique()
+    # A model is passed only if all of its rows (variables) are passed
+    all_passed = mask.groupby(df["model_name"]).transform("all")
+    good_models = df.loc[all_passed, "model_name"].unique()
     
     return (
         df[df["model_name"].isin(good_models)]

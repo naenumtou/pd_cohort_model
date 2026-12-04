@@ -5,7 +5,8 @@ import numpy as np
 import statsmodels.api as sm
 
 from statsmodels.stats.outliers_influence import variance_inflation_factor
-from scipy.stats import anderson, norm
+from scipy.stats import norm
+from statsmodels.stats.diagnostic import normal_ad
 from statsmodels.tsa.stattools import adfuller
 from scipy.special import expit
 
@@ -256,34 +257,21 @@ def and_dar_test(
     Description:
         The Anderson-Darling test tests the null hypothesis that a sample is 
         drawn from a population that follows a particular distribution, which is
-        a normal distribution in this case. The output from Scipy library returns
-        the Anderson-Darling test statistic not p-value when method is None.
-        
-        To derive the p-value follows the SAS Calculation logit, the paper of
-        R.B. D'Augostino and M.A. Stephens, Eds., 1986, Goodness-of-Fit Techniques, Marcel Dekker is leveraged.
+        a normal distribution in this case. The mean and variance are estimated
+        from the sample. The p-value is returned directly from statsmodels normal_ad().
 
     Args:
         residual (pd.Series): Model residual from statsmodels.
 
     Returns:
-        Float: p-value follows SAS Calculation logic.
+        Float: p-value.
 
     Notes:
         - If the p-value is greater than (>) 0.05, the residual is followed normal distribution.
         - If the p-value is less than or equal to (<=) 0.05, the model is not passed normality assumption.
     """
     
-    ad, _, _ = anderson(residual, dist = "norm",  method = None)
-    ad_adj = ad * (1 + (0.75 / residual.shape[0]) + 2.25 / (residual.shape[0] ** 2))
-
-    if ad_adj >= 0.6:
-        p_value = np.exp(1.2937 - 5.709 * ad_adj + 0.0186 * np.power(ad_adj, 2))
-    elif ad_adj >= 0.34:
-        p_value = np.exp(0.9177 - 4.279 * ad_adj - 1.38 * np.power(ad_adj, 2))
-    elif ad_adj > 0.2:
-        p_value = 1 - np.exp(-8.318 + 42.796 * ad_adj - 59.938 * np.power(ad_adj, 2))
-    else:
-        p_value = 1 - np.exp(-13.436 + 101.14 * ad_adj - 223.73 * np.power(ad_adj, 2))
+    _, p_value = normal_ad(np.asarray(residual))
 
     return p_value
 
@@ -434,6 +422,7 @@ def out_sample_test(
     steps = train_size + test_size
 
     breach = []
+    tested = []
     for i in range(train_size, size, steps):
         X_train_sample, X_test_sample = X_train.iloc[i - train_size:i], X_train.iloc[i:i + test_size]
         y_train_sample, y_test_sample = y_train.iloc[i - train_size:i], y_train.iloc[i:i + test_size]
@@ -457,6 +446,7 @@ def out_sample_test(
         upper = y_pred + 2 * sd
         lower = y_pred - 2 * sd
         breach.append(y_true.lt(lower).sum() + y_true.gt(upper).sum())
+        tested.append(len(y_true))
     breach_total = sum(breach)
 
-    return breach_total / (test_size * sample_size)
+    return breach_total / sum(tested) #Divided by number of tested observations

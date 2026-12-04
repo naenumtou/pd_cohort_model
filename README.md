@@ -259,13 +259,13 @@ After completing the transformation of the MEV(s), preliminary assessments are c
 > Note: MEV(s) that exhibiting either increasing or decreasing trends are permitted to proceed to subsequent analysis steps.
 
 <p align="center">
-<img width="989" height="590" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/bf8250bc-22dd-4893-a42c-54bce6b9af0e" />
+<img width="990" height="590" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/fwl_univariate.png" />
 </p>
 
 ```
 [Univariate analysis]
 === Result ===
-Number of passed variables: 214
+Number of passed variables: 229
 ```
 
 #### 2.4 Multivariate Analysis
@@ -277,7 +277,7 @@ An MEV is performed the cluster analysis and retained if the variable meets the 
 - Top 2 highest R-Square per cluster
 
 <p align="center">
-<img width="1965" height="789" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/e424229f-6a14-4468-b18c-fde20826d317" />
+<img width="1965" height="789" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/fwl_multivariate.png" />
 </p>
 
 For model development purposes, all possible combinations of factors across clusters will be evaluated. This exhaustive assessment ensures that the full space of candidate models is explored, thereby increasing the likelihood of identifying the optimal model specification.
@@ -289,16 +289,16 @@ The number of variables included in each model may be adjusted based on empirica
 
 ```
 === Result ===
-Number of passed variables: 33
+Number of passed variables: 38
 
 [Possible combinations of 1 variable(s)]
-    Number of combinations: 33
+    Number of combinations: 38
 [Possible combinations of 2 variable(s)]
-    Number of combinations: 468
+    Number of combinations: 607
 [Possible combinations of 3 variable(s)]
-    Number of combinations: 3731
+    Number of combinations: 5325
 
-Totol combination for regression model: 4232
+Totol combination for regression model: 5970
 ```
 
 #### 2.5 Multiplie Linear Regression
@@ -320,10 +320,10 @@ Multiple linear regression is widely used in the industry for predictive modelin
 #### 2.6 Model Back-testing
 The model back-testing of actual ODR and predicted ODR from the regression model have been displayed in the following section. The visualisation of model back-testing in the following:
 <p align="center">
-<img width="989" height="593" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/3ebc0ae3-86bd-46c0-82f7-9d1fdaaa0a2b" />
+<img width="1000" height="600" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/fwl_backtest.png" />
 </p>
 
-> Note: It is a ramdom selection model. No expert input in this model.
+> Note: MODEL_1704 is selected from the candidate models for illustration. No expert input in this model.
 
 ### 3. Lifetime Model
 <p align="center">
@@ -340,11 +340,11 @@ The model back-testing of actual ODR and predicted ODR from the regression model
 **PD Prediction:** The forward‑looking information is incorporated through outputs from the forward‑looking PD model. The macroeconomic variables is used as input for forecasting time‑varying PD, allowing historical cohort PDs to be adjusted to reflect expected future economic conditions across the projection horizon.
 
 ```
-Final MEV(s): ['BROLP_MA9M_LAG9M', 'UNEM_MA9M_LAG3M', 'PIR_MA6M']
+Final MEV(s): ['BROLP_MA9M_LAG3M', 'GDP_LN_LAG6M', 'FRES_C_LAG6M']
 Forecasting PD
-Year 1: 2.92%
-Year 2: 1.45%
-Year 3: 1.83%
+Year 1: 3.87%
+Year 2: 3.70%
+Year 3: 5.14%
 ```
 
 #### 3.3 Calibration by Logit Approach
@@ -375,7 +375,7 @@ where;
 #### 3.4 Optimization PiT PD
 **Delta for PiT PD:** The optimization process is to minimize overall deviations between the adjusted average PD Curve of portfolio level and segment level PD Curves. In the other words, the forecasting PD from the forward-looking model should represent overall risk of the portfolio since the model has been done based on portfolio level. By seperating calibration by segment, it could cause the deviations from portfolio risk. This optimization process of delta is to ensures consistency across segments, avoids distortion of portfolio level risk, and results in optimized lifetime PD term structures that are forward‑looking, unbias, and suitable for IFRS 9 Reporting and risk management use.
 <p align="center">
-<img width="1964" height="1208" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ)" src="https://github.com/user-attachments/assets/cba773a0-df01-4ea9-8141-a94d41ef2551" />
+<img width="1965" height="1208" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ)" src="images/pit_lifetime_comparison.png" />
 </p>
 
 ## License

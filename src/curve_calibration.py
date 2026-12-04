@@ -75,8 +75,8 @@ def _weighted_avg(
         - N/A.
     """
 
-    data = to_array(data_dict, pd_key)
-    weights = to_array(data_dict, weight_key)
+    data = _to_array(data_dict, pd_key)
+    weights = _to_array(data_dict, weight_key)
 
     return np.sum(data * weights[:, None], axis = 0) / np.sum(weights)
 

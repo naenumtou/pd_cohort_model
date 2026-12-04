@@ -283,7 +283,7 @@ def _ffill_to_n(
 
     # For very long forecasting window
     if length >= n:
-        return fwl[:n]
+        return logit(fwl[:n])
 
     # Yearly level cohort
     if odr_level == "Yearly":
@@ -474,7 +474,8 @@ def objective(
     base_curve: dict,
     weight_key: str,
     pd_key: str,
-    fwl_predict: np.ndarray
+    fwl_predict: np.ndarray,
+    odr_level: str = "Yearly"
 ) -> float:
 
     """
@@ -497,6 +498,7 @@ def objective(
         weight_key (str)            : Key of weights in dictionary.
         pd_key (str)                : Key of PD in dictionary.
         fwl_predict (np.ndarray)    : n-periods of FWL Prediction.
+        odr_level (str)             : The level of ODR, "Yearly" or "Monthly". Default = "Yearly".
 
     Returns:
         float: The sum of absolute difference in post-calibration of portfolio level and segment level.
@@ -505,8 +507,8 @@ def objective(
         - N/A.
     """
 
-    port_cum_post = port_calibrate_pd(base_curve, weight_key, pd_key, fwl_predict)
-    seg_cum_post = seg_calibrate_pd(base_curve, weight_key, pd_key, fwl_predict, delta)
+    port_cum_post = port_calibrate_pd(base_curve, weight_key, pd_key, fwl_predict, odr_level)
+    seg_cum_post = seg_calibrate_pd(base_curve, weight_key, pd_key, fwl_predict, delta, odr_level)
     weights = _to_array(base_curve, weight_key)
     w_seg_cum_post = np.sum(seg_cum_post * weights[:, None], axis = 0) / np.sum(weights)
 
@@ -567,7 +569,7 @@ def find_delta(
     result = minimize(
         fun = objective,
         x0 = delta0,
-        args = (base_curve, weight_key, pd_key, fwl_predict),
+        args = (base_curve, weight_key, pd_key, fwl_predict, odr_level),
         method  = method,
         options = {'ftol': 1e-12, 'gtol': 1e-10, 'maxiter': 100_000}
     )

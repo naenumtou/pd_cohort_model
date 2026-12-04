@@ -277,6 +277,7 @@ def cohort_builder(
     cumulative = {}
     for i, po in enumerate(pool):        
         stable_period = _stable_period(df, date_col, end_date, segment_col, po)
+        obs_times = stable_period.groupby(date_col)["times"].max() #Observed months per monthly cohort
         cohort_table = pd.merge(
             stable_period,
             df,
@@ -313,6 +314,25 @@ def cohort_builder(
 
         # Cumulative ODR
         cohort_table = cohort_table.cumsum(axis = 1)
+
+        # Yearly cohort --> Only full observation is allowed
+        if cohort_level == "Yearly":
+            obs_year = obs_times.groupby(obs_times.index.year)
+            n_months = obs_year.size() #Number of monthly cohorts in the cohort year
+            min_obs = obs_year.min() #The latest monthly cohort has the shortest observation
+            limit = min_obs // 12 if odr_level == "Yearly" else min_obs #Full observed times
+
+            # Remove cohort years without 12 monthly cohorts
+            full_cohorts = n_months[n_months == 12].index
+            cohort_table = cohort_table[cohort_table.index.get_level_values(date_col).isin(full_cohorts)]
+
+            # Times without full observation --> NaN for Chain-Ladder imputation
+            cohort_limit = limit.reindex(cohort_table.index.get_level_values(date_col)).to_numpy()
+            times_arr = cohort_table.columns.to_numpy()
+            cohort_table = cohort_table.where(times_arr[None, :] <= cohort_limit[:, None])
+
+            # Remove times that no cohort is fully observed
+            cohort_table = cohort_table.loc[:, cohort_table.notna().any(axis = 0)]
 
         # Keep results in dictionary
         pool_t = tuple(po) #Unchange allowed
@@ -411,7 +431,7 @@ def segment_weighted_avg(
 # Gamma fitting
 def gamma_fitting(
     data: dict,
-    n: int
+    n: int,
     odr_level: str = "Yearly"
 ) -> tuple[dict, dict]:
     
@@ -484,7 +504,8 @@ def unbias_calibration(
     unbias_data: pd.DataFrame,
     unbias_segment_col: str,
     unbias_odr_col: str,
-    n_col: str
+    n_col: str,
+    odr_level: str = "Yearly"
 ) -> dict:
 
     """
@@ -501,6 +522,7 @@ def unbias_calibration(
         unbias_segment_col (str)    : Segmentation columns.
         unbias_odr_col (str)        : ODR Columns.
         n_col (str)                 : Number of observation for a corresponding to the segment.
+        odr_level (str)             : The level of ODR, "Yearly" or "Monthly". Default = "Yearly".
 
     Returns:
         Dictionary: Keys are segmentation name.
@@ -533,7 +555,7 @@ def unbias_calibration(
 
             # Calibration on pool level by seperated unbias 12-months ODR
             if seg_unbias in pool:
-                calibrated = _odds_calibration(ttc = curve, odr_12_unbias = odr)
+                calibrated = _odds_calibration(ttc = curve, odr_12_unbias = odr, odr_level = odr_level)
                 calibrated_unbias[seg_unbias] = {
                     "n": n,
                     "Unbias": calibrated

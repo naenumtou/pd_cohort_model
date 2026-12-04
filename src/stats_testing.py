@@ -188,7 +188,7 @@ def lifetime_ks(
         elif n > 45 and n <= 50:
             d_crit = 0.188
         elif n > 50:
-            d_crit = 1.358
+            d_crit = 1.358 / np.sqrt(n) #Asymptotic critical value at 5% significance
         else:
             d_crit = d_critical[n]
         

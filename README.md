@@ -99,13 +99,13 @@ pd_cohort_model/
 #### 1.1 Cohort Building
 **Cohort Based Default Measurement:** Exposures are segmented into homogeneous cohorts defined at observation point (e.g., vintage, product type, risk band). For each cohort, default events are tracked over time since observation point to construct marginal and cumulative default "triangles" forming the empirical basis for lifetime PD estimation under an IFRS 9 consistent default definition.
 <p align="center">
- <img width="1632" height="759" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/7bde8a5c-04f7-4b2f-9c2b-9eb3a5b9e734" />
+ <img width="1629" height="765" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/unbias_cohort.png" />
 </p>
 
 #### 1.2 Chain-Ladder
 **Chain‑Ladder Pattern Projection:** Observed cohort default triangles are now run-off triangles. Given this fact that the more recent period, the less lifetime windows for tracking default. To fill the triangles, using chain‑ladder (development factor) methodology to extrapolate incomplete default histories. This produces projected ultimate cumulative lifetime PD for each cohort, enabling consistent estimation even for recently originated (immature) portfolios.
 <p align="center">
-<img width="1632" height="759" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/34bc2ebd-7790-4c73-9625-de97f9e98426" />
+<img width="1629" height="765" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/unbias_chain_ladder.png" />
 </p>
 
 #### 1.3 Gamma Fitting
@@ -116,25 +116,25 @@ pd_cohort_model/
 ```
 [Gamma distribution parameters]
 Pool 0: Segment - ('segment_0',)
-    Alpha: 1.7143     Beta: 1.0866     Constant: 0.0902
+    Alpha: 1.7775     Beta: 1.2490     Constant: 0.1113
 Pool 1: Segment - ('segment_1', 'segment_2', 'segment_3')
-    Alpha: 0.8335     Beta: 1.2917     Constant: 0.3896
+    Alpha: 0.8798     Beta: 1.5637     Constant: 0.4007
 Pool 2: Segment - ('segment_4',)
-    Alpha: 2.9373     Beta: 0.7116     Constant: 0.0129
+    Alpha: 3.4755     Beta: 0.7074     Constant: 0.0203
 Pool 3: Segment - ('segment_5',)
-    Alpha: 3.1115     Beta: 0.6368     Constant: 0.0120
+    Alpha: 2.7983     Beta: 1.0087     Constant: 0.0192
 Pool 4: Segment - ('segment_6',)
-    Alpha: 3.2286     Beta: 0.5826     Constant: 0.0220
+    Alpha: 3.0998     Beta: 0.7735     Constant: 0.0337
 Pool 5: Segment - ('segment_7', 'segment_8')
-    Alpha: 2.4024     Beta: 0.6291     Constant: 0.0717
+    Alpha: 2.1891     Beta: 0.8459     Constant: 0.0898
 Pool 6: Segment - ('segment_9',)
-    Alpha: 1.2083     Beta: 0.9439     Constant: 0.2240
+    Alpha: 1.0399     Beta: 1.4464     Constant: 0.2632
 Pool 7: Segment - ('segment_10', 'segment_11')
-    Alpha: 0.6687     Beta: 1.1028     Constant: 0.4238
+    Alpha: 0.5395     Beta: 1.8458     Constant: 0.4649
 ```
 
 <p align="center">
-<img width="1990" height="789" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/a15caf28-afe1-4d51-b946-c9a865c426d6" />
+<img width="1990" height="789" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/unbias_gamma_fitting.png" />
 </p>
 
 The Kolmogorov–Smirnov (K‑S) test is used to assess how well a dataset fits a specified theoretical distribution. During model development, two separate K‑S tests were performed to evaluate the fit of the Gamma function to the lifetime PD experience using PD Pool.
@@ -142,21 +142,21 @@ The Kolmogorov–Smirnov (K‑S) test is used to assess how well a dataset fits 
 ```
 [KS Test]
 Pool 0: Segment - ('segment_0',)
-n: 7 KS-Stat: 0.1429 D-Critical: 0.483 Result: Pass
+n: 5 KS-Stat: 0.2000 D-Critical: 0.563 Result: Pass
 Pool 1: Segment - ('segment_1', 'segment_2', 'segment_3')
-n: 6 KS-Stat: 0.1667 D-Critical: 0.519 Result: Pass
+n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
 Pool 2: Segment - ('segment_4',)
-n: 6 KS-Stat: 0.1667 D-Critical: 0.519 Result: Pass
+n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
 Pool 3: Segment - ('segment_5',)
-n: 6 KS-Stat: 0.1667 D-Critical: 0.519 Result: Pass
+n: 4 KS-Stat: 0.0000 D-Critical: 0.624 Result: Pass
 Pool 4: Segment - ('segment_6',)
-n: 6 KS-Stat: 0.1667 D-Critical: 0.519 Result: Pass
+n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
 Pool 5: Segment - ('segment_7', 'segment_8')
-n: 6 KS-Stat: 0.1667 D-Critical: 0.519 Result: Pass
+n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
 Pool 6: Segment - ('segment_9',)
-n: 6 KS-Stat: 0.1667 D-Critical: 0.519 Result: Pass
+n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
 Pool 7: Segment - ('segment_10', 'segment_11')
-n: 6 KS-Stat: 0.1667 D-Critical: 0.519 Result: Pass
+n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
 ```
 
 #### 1.4 Unbias Calibration
@@ -186,7 +186,7 @@ where;
 - ${\text{ODR}}_{\text{TTC}}$ are TTC PD(s) in month m or year y for a corresponding to the lifetime pool
 
 <p align="center">
-<img width="1990" height="789" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/f4031e4f-d61e-46cc-aca3-dacb9bcdd45d" />
+<img width="1990" height="789" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/unbias_calibration.png" />
 </p>
 
 ### 2. Forward-looking Model
@@ -333,7 +333,7 @@ The model back-testing of actual ODR and predicted ODR from the regression model
 #### 3.1 Cohort Curve Construction
 **Unbias Cohort Curves:** The cumulative PD curves derived from the unbias model is preparing for calibration. These must be transformed into weighted average conditional PD ready for lifetime calibration.
 <p align="center">
-<img width="989" height="590" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/8e8d2908-31c0-4ae6-b098-3ec66516b7ec" />
+<img width="990" height="590" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/lifetime_unbias_curve.png" />
 </p>
 
 #### 3.2 Forward-looking Information

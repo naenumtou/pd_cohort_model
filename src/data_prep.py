@@ -84,11 +84,12 @@ def ever_default_lifetime(
 ) -> pd.DataFrame:
     
     """
-    Create forward-1 until forward-n columns for target.
-    Uses a single groupby().transform(lambda).
+    Create forward-1 until forward-(lifetime_lags - 1) columns for target and ever default flag.
 
     Description:
-        The n-lags of column features are created by primary key. 
+        Forward performance columns are created by shifting the default flag
+        within each primary key (groupby().shift(-i)). The ever default flag is
+        1 if any default occurs within the first n_lags forward months.
 
     Args:
         df (pd.DataFrame)   : Input dataframe.
@@ -195,7 +196,7 @@ def odr_series(
     df: pd.DataFrame,
     period_col: str,
     default_col: str
-) -> None:
+) -> pd.DataFrame:
     
     """
     Monthly ODR.
@@ -209,24 +210,19 @@ def odr_series(
         default_col (str)   : Ever default column that already flag (0, 1) for modeling.
 
     Returns:
-        Parquet file: Storaged file as .parquet format in '../data/processed'.
+        pd.DataFrame: Monthly number of accounts ('n'), defaults ('bad') and ODR ('odr') indexed by period_col.
 
     Notes:
-        - N/A.
+        - Saving the output is left to the caller.
     """
 
     print("=== Processing ===\n[ODR Calculation]")
 
-    filename = "monthly_odr"
     agg = {
         "n": (default_col, "size"),
         "bad": (default_col, "sum"),
         "odr": (default_col, "mean")
     }
     odr = df.groupby(period_col).agg(**agg)
-    odr.to_parquet(
-    f"../data/processed/{filename}.parquet",
-    engine = 'pyarrow'
-    )
-    
-    return print(f"=== Result ===\n[Export location: '..data/processed/{filename}.parquet']")
+
+    return odr

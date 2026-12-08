@@ -83,7 +83,7 @@ pd_cohort_model/
 └── README.md
 ```
 
-### Data Storage
+## Data Storage
 Row-level datasets are not stored in this repository. They are kept in the Cloudflare R2 bucket `ds-data` and read and written only through `src/data_io.py` (`get_connection()`, `load_data()` and `save_data()`). Credentials are provided as Codespaces secrets (`R2_ACCOUNT_ID`, `R2_KEY_ID`, `R2_SECRET`).
 
 <div align="center">

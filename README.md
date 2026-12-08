@@ -1,6 +1,6 @@
 # IFRS 9 PD Models Framework via Cohort Approach
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&style=for-the-badge)
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue?logo=python&style=for-the-badge)
 ![Pandas](https://img.shields.io/badge/pandas-Data%20Analysis-purple?logo=pandas&style=for-the-badge)
 ![NumPy](https://img.shields.io/badge/NumPy-Numerical-green?logo=numpy&style=for-the-badge)
 ![SciPy](https://img.shields.io/badge/SciPy-Scientific%20Computing-blue?logo=scipy&style=for-the-badge)
@@ -30,7 +30,9 @@ The resulting PD term structures can be directly used in Stage 1 and Stage 2 ECL
 ## Project Structure
 ```
 pd_cohort_model/
-├── model/                                        #Trainned model and parameters (pkl.)
+├── .devcontainer/
+│   └── devcontainer.json                         #Codespaces / Dev Container setup
+├── model/                                        #Trained model and parameters (pkl.)
 │   ├── actual_cumulative_odr.pkl
 │   ├── chain_cumulative_odr.pkl
 │   ├── w_avg_chain_cumulative_odr.pkl
@@ -46,6 +48,7 @@ pd_cohort_model/
 │   ├── 04_fwl_model.ipynb
 │   └── 05_lifetime_calibration.ipynb
 ├── src/
+│   ├── __init__.py
 │   ├── data_io.py                                #R2 connection, load_data() and save_data()
 │   ├── data_prep.py
 │   ├── segment_support.py
@@ -54,15 +57,28 @@ pd_cohort_model/
 │   ├── curve_calibration.py
 │   ├── stats_testing.py
 │   └── plot_function.py
-├── data/          
+├── data/
 │   ├── processed/
-|   |   ├── cohort_count.parquet
-|   |   ├── unbias_odr.parquet
-|   |   ├── monthly_odr.parquet
-|   |   ├── mev_transformed.parquet
-|   |   └── mev_sign_transformed.parquet
+│   │   ├── cohort_count.parquet
+│   │   ├── unbias_odr.parquet
+│   │   ├── monthly_odr.parquet
+│   │   ├── mev_transformed.parquet
+│   │   └── mev_sign_transformed.parquet
 │   └── raw/
-|   └── └── mev_data.csv
+│       └── mev_data.csv
+├── images/                                       #Figures exported from notebooks
+│   ├── historical-odr.png
+│   ├── unbias_cohort.png
+│   ├── unbias_chain_ladder.png
+│   ├── unbias_gamma_fitting.png
+│   ├── unbias_calibration.png
+│   ├── fwl_univariate.png
+│   ├── fwl_multivariate.png
+│   ├── fwl_backtest.png
+│   ├── lifetime_unbias_curve.png
+│   └── pit_lifetime_comparison.png
+├── CLAUDE.md                                     #Data storage guidelines
+├── LICENSE
 ├── requirements.txt
 └── README.md
 ```
@@ -83,7 +99,7 @@ Small aggregated outputs (e.g. `monthly_odr.parquet`, `unbias_odr.parquet`, `coh
 
 ## Project Details
 ### 0. Model Segmentation
-> Note: The model segementation is only illustrative proposed. The full annlysis will be performed in another repository.
+> Note: The model segmentation is only illustrative proposed. The full analysis will be performed in another repository.
 
 <div align="center">
  
@@ -122,9 +138,9 @@ Small aggregated outputs (e.g. `monthly_odr.parquet`, `unbias_odr.parquet`, `coh
 </p>
 
 #### 1.3 Gamma Fitting
-> Note: The Gamma distribution can be replaced by other statistic disctributions such as Weibull distribution. Or even mathematical formula e.g., Nelson Siegel but it needs to transform into correct basis. In this repository, the Gamma distribution is leveraged.
+> Note: The Gamma distribution can be replaced by other statistic distributions such as Weibull distribution. Or even mathematical formula e.g., Nelson Siegel but it needs to transform into correct basis. In this repository, the Gamma distribution is leveraged.
 
-**Parametric Model via Gamma Distribution:** A Gamma distribution is fitted to the projected (extended) cumulative PD term structure for each cohort to remove sampling noise, enforce monotonicity, and obtain a smooth, stable PD curve. In the step, the segments from cohort built might be groupped as a **pool** level in case those segments are unable to build a stable curve by its own.
+**Parametric Model via Gamma Distribution:** A Gamma distribution is fitted to the projected (extended) cumulative PD term structure for each cohort to remove sampling noise, enforce monotonicity, and obtain a smooth, stable PD curve. In the step, the segments from cohort built might be grouped as a **pool** level in case those segments are unable to build a stable curve by its own.
 
 ```
 [Gamma distribution parameters]
@@ -311,10 +327,10 @@ Number of passed variables: 38
 [Possible combinations of 3 variable(s)]
     Number of combinations: 5325
 
-Totol combination for regression model: 5970
+Total combination for regression model: 5970
 ```
 
-#### 2.5 Multiplie Linear Regression
+#### 2.5 Multiple Linear Regression
 Multiple linear regression is widely used in the industry for predictive modeling. This regression approach aims to estimate the relationship between a dependent variable and one or more independent variables, which in this context are macroeconomic variables. When a model includes two or more independent variables, it is referred to as a multiple linear regression model. The table below is summary of model diagnostic assumptions test for conclusion of BLUE (**B**est **L**inear **U**nbias **E**stimator):
 
 <div align="center">
@@ -386,7 +402,7 @@ where;
 - $t$ is a time in lifetime period
 
 #### 3.4 Optimization PiT PD
-**Delta for PiT PD:** The optimization process is to minimize overall deviations between the adjusted average PD Curve of portfolio level and segment level PD Curves. In the other words, the forecasting PD from the forward-looking model should represent overall risk of the portfolio since the model has been done based on portfolio level. By seperating calibration by segment, it could cause the deviations from portfolio risk. This optimization process of delta is to ensures consistency across segments, avoids distortion of portfolio level risk, and results in optimized lifetime PD term structures that are forward‑looking, unbias, and suitable for IFRS 9 Reporting and risk management use.
+**Delta for PiT PD:** The optimization process is to minimize overall deviations between the adjusted average PD Curve of portfolio level and segment level PD Curves. In the other words, the forecasting PD from the forward-looking model should represent overall risk of the portfolio since the model has been done based on portfolio level. By separating calibration by segment, it could cause the deviations from portfolio risk. This optimization process of delta is to ensures consistency across segments, avoids distortion of portfolio level risk, and results in optimized lifetime PD term structures that are forward‑looking, unbias, and suitable for IFRS 9 Reporting and risk management use.
 <p align="center">
 <img width="1965" height="1208" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ)" src="images/pit_lifetime_comparison.png" />
 </p>

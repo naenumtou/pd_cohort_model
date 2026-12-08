@@ -1,4 +1,5 @@
 ﻿arrow==1.4.0
+CHAID==5.5.1
 duckdb
 ipykernel==7.2.0
 ipython==9.12.0

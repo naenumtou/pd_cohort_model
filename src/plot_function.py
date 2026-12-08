@@ -334,41 +334,24 @@ def plot_stability_monthly(
             'default': y_true.values
         }
     )
-    agg = {
-        "n": ("default", "size")
-    }
-    dist = (
+
+    # Monthly distribution (month x bin), every bin of every month included
+    portion = (
         df.groupby(["month", "bin"], observed = True)
-        .agg(**agg)
-        .reset_index()
-        .assign(total = lambda x: x.groupby("month")["n"].transform("sum"))
-        .assign(p = lambda x: x["n"] / x["total"])
-        .assign(month_next = lambda x: x["month"] + pd.offsets.MonthEnd(1)) #Next month-end
-        .sort_values(["month", "bin"], ascending = [True , False])
+        .size()
+        .unstack(fill_value = 0)
     )
-    dist = pd.merge(
-        dist,
-        dist[["month", "bin", "p"]],
-        how = "left",
-        left_on = ["month_next", "bin"],
-        right_on = ["month", "bin"],
-        suffixes=("_t0", "_t1")
-    )
-    p0 = dist["p_t0"].fillna(0).clip(lower = 1e-6)
-    p1 = dist["p_t1"].fillna(0).clip(lower = 1e-6) #Segment disappeared in next month --> near zero
-    dist["psi"] = (p0 - p1) * np.log(p0 / p1)
+    all_months = pd.date_range(portion.index.min(), portion.index.max(), freq = pd.offsets.MonthEnd())
+    portion = portion.reindex(all_months) #Missing month --> NaN PSI (not compared)
+    portion = portion.div(portion.sum(axis = 1), axis = 0)
+
+    # Month-over-month PSI over the union of bins of t0 and t1 (labelled at t0)
+    p0 = portion.iloc[:-1].clip(lower = 1e-6) #Segment absent in a month --> near zero
+    p1 = portion.iloc[1:].set_axis(p0.index).clip(lower = 1e-6)
+    psi = ((p0 - p1) * np.log(p0 / p1)).sum(axis = 1, min_count = 1)
 
     # Back-testing
-    last_month = dist["month_t0"].max() #No next month to compare
-    psi = dist[dist["month_t0"] < last_month].groupby("month_t0")["psi"].sum()
-    portion = pd.pivot_table(
-        data = dist,
-        index = "month_t0",
-        columns = "bin",
-        values = "n",
-        fill_value = 0
-    )
-    portion = portion[bin_labels.unique()].div(portion[bin_labels.unique()].sum(axis = 1), axis = 0)
+    portion = portion[bin_labels.unique()]
 
     # Plot
     fig, axs = plt.subplots(1, 2, figsize = (14, 4), sharex = True)
@@ -381,8 +364,8 @@ def plot_stability_monthly(
     axs[0].margins(0) #Remove default margins
     axs[0].axhspan(0, 0.1, facecolor = '#00B050', alpha = 0.5)
     axs[0].axhspan(0.1, 0.25, facecolor = '#FFC000', alpha = 0.5)
-    axs[0].axhspan(0.25, 1.0, facecolor = '#C00000', alpha = 0.5)
-    axs[0].set_yticklabels([f"{y * 100:.2f}%" for y in axs[0].get_yticks()])
+    axs[0].axhspan(0.25, max(1.0, psi.max()), facecolor = '#C00000', alpha = 0.5)
+    axs[0].yaxis.set_major_formatter(plt.FormatStrFormatter("%.2f")) #PSI is an index, not a percentage
     axs[0].xaxis.set_major_locator(mdates.YearLocator())
     axs[0].xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
 

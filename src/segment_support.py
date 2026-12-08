@@ -8,11 +8,11 @@ warnings.filterwarnings('ignore', category = UserWarning)
 
 # Cohort count
 def cohort_count(
-    segment_col: str,
-    period_col: str,
-    lifetime_col: str,
-    default_col: str
-) -> None:
+    segment_col: pd.Series,
+    period_col: pd.Series,
+    lifetime_col: pd.Series,
+    default_col: pd.Series
+) -> pd.DataFrame:
     
     """
     Cohort count.
@@ -21,21 +21,20 @@ def cohort_count(
         Compute raw summary of cohort in the monthly basis and times basis.
 
     Args:
-        segment_col (str)   : Final segmentation key for modeling.
-        period_col (str)    : Period key for summary.
-        lifetime_col (str)  : Lifetime observed key for summary.
-        default_col (str)   : Lifetime default column that already flag (0, 1) for modeling.
+        segment_col (pd.Series)     : Final segmentation key for modeling.
+        period_col (pd.Series)      : Period key for summary.
+        lifetime_col (pd.Series)    : Lifetime observed key for summary.
+        default_col (pd.Series)     : Lifetime default column that already flag (0, 1) for modeling.
 
     Returns:
-        Parquet file: Storaged file as .parquet format in '../data/processed'.
+        pd.DataFrame: Number of accounts ('n') and defaults ('bad') by segment, date and times.
 
     Notes:
         - This is NOT a final cohort result as it will be used for further modeling steps.
+        - Saving the output is left to the caller.
     """
 
     print("=== Processing ===\n[Cohort count]")
-
-    filename = "cohort_count"
 
     df = pd.DataFrame(
         {
@@ -50,9 +49,5 @@ def cohort_count(
         "bad": ("default", "sum")
     }
     cohort = df.groupby(["segment", "date", "times"], as_index = False).agg(**agg)
-    cohort.to_parquet(
-    f"../data/processed/{filename}.parquet",
-    engine = 'pyarrow'
-    )
-    
-    return print(f"[INFO]: Export - '..data/processed/{filename}.parquet'")
+
+    return cohort

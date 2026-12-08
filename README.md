@@ -46,6 +46,7 @@ pd_cohort_model/
 │   ├── 04_fwl_model.ipynb
 │   └── 05_lifetime_calibration.ipynb
 ├── src/
+│   ├── data_io.py                                #R2 connection, load_data() and save_data()
 │   ├── data_prep.py
 │   ├── segment_support.py
 │   ├── base_builder.py
@@ -55,18 +56,30 @@ pd_cohort_model/
 │   └── plot_function.py
 ├── data/          
 │   ├── processed/
-|   |   ├── train_data.parquet                    #Not tracked by git
 |   |   ├── cohort_count.parquet
 |   |   ├── unbias_odr.parquet
 |   |   ├── monthly_odr.parquet
 |   |   ├── mev_transformed.parquet
 |   |   └── mev_sign_transformed.parquet
 │   └── raw/
-|   |   ├── usedcar_transaction_score.parquet     #Not tracked by git
 |   └── └── mev_data.csv
 ├── requirements.txt
 └── README.md
 ```
+
+### Data Storage
+Row-level datasets are not stored in this repository. They are kept in the Cloudflare R2 bucket `ds-data` and read and written only through `src/data_io.py` (`get_connection()`, `load_data()` and `save_data()`). Credentials are provided as Codespaces secrets (`R2_ACCOUNT_ID`, `R2_KEY_ID`, `R2_SECRET`).
+
+<div align="center">
+
+| R2 dataset | Description | Written by | Read by |
+|---|---|:---:|:---:|
+| `processed/behaviour_score` | Monthly loan transactions with behaviour score band (`score_band`) | Shared dataset (outside this repo) | `01_data_preparation` |
+| `processed/cohort_train` | Development sample after exclusions, with 12-month ever default and lifetime flags | `01_data_preparation` | `02_chaid_segmentation` |
+
+</div>
+
+Small aggregated outputs (e.g. `monthly_odr.parquet`, `unbias_odr.parquet`, `cohort_count.parquet`) are saved under `data/processed/` and tracked by git.
 
 ## Project Details
 ### 0. Model Segmentation
@@ -79,7 +92,7 @@ pd_cohort_model/
 | <=6 | 0 |  | segment_0 |
 | <=6 | 1-30 |  | segment_1 |
 | <=6 | 31-60 |  | segment_2 |
-| <=6 | 60-90 |  | segment_3 |
+| <=6 | 61-90 |  | segment_3 |
 | >6 |  | B1 | segment_4 |
 | >6 |  | B2 | segment_5 |
 | >6 |  | B3 | segment_6 |
@@ -120,17 +133,17 @@ Pool 0: Segment - ('segment_0',)
 Pool 1: Segment - ('segment_1', 'segment_2', 'segment_3')
     Alpha: 0.8798     Beta: 1.5637     Constant: 0.4007
 Pool 2: Segment - ('segment_4',)
-    Alpha: 3.4755     Beta: 0.7074     Constant: 0.0203
+    Alpha: 4.0539     Beta: 0.4536     Constant: 0.0049
 Pool 3: Segment - ('segment_5',)
-    Alpha: 2.7983     Beta: 1.0087     Constant: 0.0192
+    Alpha: 2.8365     Beta: 0.8404     Constant: 0.0216
 Pool 4: Segment - ('segment_6',)
-    Alpha: 3.0998     Beta: 0.7735     Constant: 0.0337
+    Alpha: 2.5990     Beta: 0.9279     Constant: 0.0464
 Pool 5: Segment - ('segment_7', 'segment_8')
-    Alpha: 2.1891     Beta: 0.8459     Constant: 0.0898
+    Alpha: 1.8532     Beta: 0.9814     Constant: 0.1096
 Pool 6: Segment - ('segment_9',)
-    Alpha: 1.0399     Beta: 1.4464     Constant: 0.2632
+    Alpha: 0.9569     Beta: 1.7131     Constant: 0.2685
 Pool 7: Segment - ('segment_10', 'segment_11')
-    Alpha: 0.5395     Beta: 1.8458     Constant: 0.4649
+    Alpha: 0.5380     Beta: 1.7925     Constant: 0.4759
 ```
 
 <p align="center">
@@ -148,7 +161,7 @@ n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
 Pool 2: Segment - ('segment_4',)
 n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
 Pool 3: Segment - ('segment_5',)
-n: 4 KS-Stat: 0.0000 D-Critical: 0.624 Result: Pass
+n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
 Pool 4: Segment - ('segment_6',)
 n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
 Pool 5: Segment - ('segment_7', 'segment_8')

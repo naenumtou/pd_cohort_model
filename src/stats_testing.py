@@ -382,7 +382,8 @@ def out_sample_test(
     y_train: pd.Series,
     model_method: str,
     mean_cf: float = None,
-    std_cf: float = None
+    std_cf: float = None,
+    test_size: int = 12
 ) -> float:
 
     """
@@ -395,10 +396,16 @@ def out_sample_test(
         re-fitting on the training sample and its performance is evaluated on the testing sample by calculating
         prediction intervals at 95% and analysing discrepancies.
 
+        The training window is fixed at half of the data and rolls forward by 1 month.
+        Each round tests the next test_size months. For example, 60 months with test_size = 12:
+            Round 1  --> train 1-30,  test 31-42
+            Round 2  --> train 2-31,  test 32-43
+            ...
+            Round 19 --> train 19-48, test 49-60
+
     Args:
         X_train (pd.DataFrame)          : The transformed MEV(s) Data.
         y_train (pd.Series)             : The dependence variable target data (Logit, CF or CCI).
-        model (callable)                : The tranined regression model.
         model_method (str)              : Name of the regression method. The function is computed;
                                         1) model_method = "Logit" --> %ODR vs %predicted ODR.
                                         2) model_method = "CF" --> Inverse CF and compute %ODR vs %predicted ODR.
@@ -407,23 +414,21 @@ def out_sample_test(
                                         If None, for CCI and Logit models.
         std_cf (float, optional)        : Standard deviation of CF to inverse calculation for CF Model.
                                         If None, for CCI and Logit models.
+        test_size (int)                 : Number of months tested in each round. Default is 12.
 
     Returns:
-        Float: Exceed rate.
+        Float: Breach rate.
 
     Notes:
-        - N/A.
+        - Every round has the same test length, so the late months are not over-weighted.
     """
 
     size = len(X_train)
-    sample_size = int(size / 2)
-    train_size = int(sample_size / 2)
-    test_size = int(sample_size / 2)
-    steps = train_size + test_size
+    train_size = size // 2 #Fixed training window (half of the data)
 
     breach = []
     tested = []
-    for i in range(train_size, size, steps):
+    for i in range(train_size, size - test_size + 1): #Roll by 1 month until the last full test window
         X_train_sample, X_test_sample = X_train.iloc[i - train_size:i], X_train.iloc[i:i + test_size]
         y_train_sample, y_test_sample = y_train.iloc[i - train_size:i], y_train.iloc[i:i + test_size]
 

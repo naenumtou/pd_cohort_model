@@ -352,7 +352,7 @@ The model back-testing of actual ODR and predicted ODR from the regression model
 <img width="1000" height="600" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/fwl_backtest.png" />
 </p>
 
-> Note: MODEL_1704 is selected from the candidate models for illustration. No expert input in this model.
+> Note: MODEL_2338 is selected from the candidate models for illustration. No expert input in this model.
 
 ### 3. Lifetime Model
 <p align="center">
@@ -369,11 +369,11 @@ The model back-testing of actual ODR and predicted ODR from the regression model
 **PD Prediction:** The forward‑looking information is incorporated through outputs from the forward‑looking PD model. The macroeconomic variables is used as input for forecasting time‑varying PD, allowing historical cohort PDs to be adjusted to reflect expected future economic conditions across the projection horizon.
 
 ```
-Final MEV(s): ['BROLP_MA9M_LAG3M', 'GDP_LN_LAG6M', 'FRES_C_LAG6M']
+Final MEV(s): ['BROLP_MA6M_LAG9M', 'COPD_MA9M_LAG3M', 'HHD_C_LAG9M']
 Forecasting PD
-Year 1: 3.87%
-Year 2: 3.70%
-Year 3: 5.14%
+Year 1: 3.90%
+Year 2: 3.48%
+Year 3: 4.13%
 ```
 
 #### 3.3 Calibration by Logit Approach

@@ -170,26 +170,38 @@ Pool 7: Segment - ('segment_10', 'segment_11')
 <img width="1990" height="789" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/unbias_gamma_fitting.png" />
 </p>
 
-The Kolmogorov–Smirnov (K‑S) test is used to assess how well a dataset fits a specified theoretical distribution. During model development, two separate K‑S tests were performed to evaluate the fit of the Gamma function to the lifetime PD experience using PD Pool.
+**Back-testing (K-S Test):** The one sample Kolmogorov–Smirnov (K-S) test is used to assess whether the default timing follows the fitted Gamma function. The Gamma function is fitted as the distribution of the year in which an account defaults, therefore the sample is the observed defaulted accounts in the pool. For each pool, the actual and fitted cumulative ODR are normalised by their values at the last observed year $m$ to obtain the cumulative distribution functions of the default timing:
+
+$$
+F_{actual}(t) = \frac{ODR_{actual}(t)}{ODR_{actual}(m)}, \qquad F_{fitted}(t) = \frac{ODR_{fitted}(t)}{ODR_{fitted}(m)}, \qquad t = 1, \ldots, m
+$$
+
+The D-statistic is the maximum absolute difference between the two functions:
+
+$$
+D = \max_{t} \left| F_{actual}(t) - F_{fitted}(t) \right|
+$$
+
+The sample size $n$ is the number of observed defaulted accounts in the pool (Chain-Ladder imputed values are excluded). The D-critical value at 5% significance is taken from the exact table for $n \leq 50$ and $1.358 / \sqrt{n}$ for $n > 50$ (Facchinetti, 2009). The Gamma function is accepted when $D$ is smaller than the D-critical value. The test assesses the shape of the curve only, the level is aligned by the unbias calibration in the next step.
 
 ```
 [KS Test]
 Pool 0: Segment - ('segment_0',)
-n: 5 KS-Stat: 0.2000 D-Critical: 0.563 Result: Pass
+n: 8992 KS-Stat: 0.0056 D-Critical: 0.0143 Result: Pass
 Pool 1: Segment - ('segment_1', 'segment_2', 'segment_3')
-n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
+n: 4266 KS-Stat: 0.0036 D-Critical: 0.0208 Result: Pass
 Pool 2: Segment - ('segment_4',)
-n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
+n: 168 KS-Stat: 0.0268 D-Critical: 0.1048 Result: Pass
 Pool 3: Segment - ('segment_5',)
-n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
+n: 1422 KS-Stat: 0.0098 D-Critical: 0.0360 Result: Pass
 Pool 4: Segment - ('segment_6',)
-n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
+n: 1690 KS-Stat: 0.0136 D-Critical: 0.0330 Result: Pass
 Pool 5: Segment - ('segment_7', 'segment_8')
-n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
+n: 7573 KS-Stat: 0.0040 D-Critical: 0.0156 Result: Pass
 Pool 6: Segment - ('segment_9',)
-n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
+n: 5907 KS-Stat: 0.0052 D-Critical: 0.0177 Result: Pass
 Pool 7: Segment - ('segment_10', 'segment_11')
-n: 4 KS-Stat: 0.2500 D-Critical: 0.624 Result: Pass
+n: 11066 KS-Stat: 0.0041 D-Critical: 0.0129 Result: Pass
 ```
 
 #### 1.4 Unbias Calibration

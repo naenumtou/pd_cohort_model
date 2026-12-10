@@ -14,47 +14,6 @@ warnings.simplefilter(action = 'ignore', category = pd.errors.PerformanceWarning
 warnings.filterwarnings('ignore', category = RuntimeWarning)
 warnings.filterwarnings('ignore', category = UserWarning)
 
-# Helper function
-# Create bounds for KS-Test
-def _bound_bucket(
-    n: int,
-    start: float,
-    diff_odr: float,
-) -> tuple[np.ndarray, np.ndarray]:
-    
-    """
-    Create buckting for KS-Test.
-
-    Description:
-        The bucket(s) have been created from minimum and maximum values from
-        actual ODR and fitted ODR (Gamma). To build the buckets, starting with
-        the smallest value from actual ODR and fitted ODR min(min, min) as starting point.
-        Then, add the multiplication of difference value (largest odr - smallest odr) / (n - 2).
-        The result is maximum bucket and then applying shift(1) and fillna first value = 0
-        to derive the minimum bucket. 
-
-    Args:
-        n (int)             : The number of actual lifetime (NOT from Gamma fitted curve).
-        start (float)       : The smallest value computing from min(min(actual ODR), min(fitted ODR)).
-        diff_odr (float)    : The difference value computing from (largest odr - smallest odr) / (n - 2).
-
-    Returns:
-        np.ndarray: The maximum bucket (upper bounds).
-        np.ndarray: The minimum bucket (lower bounds).
-
-    Notes:
-        - N/A.
-    """
-
-    idx = np.arange(n)
-    bucket = start + (diff_odr * idx)
-    bucket[0] = start
-    bucket[-1] = 1.0
-    max_buc = pd.Series(bucket)
-    min_buc = max_buc.shift(1).fillna(0)
-
-    return max_buc.values, min_buc.values
-
 # Segmentation summary
 def segment_summary(
     bin_labels: pd.Series,
@@ -107,44 +66,51 @@ def segment_summary(
 # Lifetime KS Test
 def lifetime_ks(
     actual: dict,
-    fitted: dict
+    fitted: dict,
+    cohort: dict
 ) -> dict:
-    
+
     """
-    KS-Test for lifetime ODR.
+    KS-Test for the default timing of lifetime ODR.
 
     Description:
-        The one sample K-S test tests the null hypothesis that a sample of 
-        data comes from a specified distribution. This test is applied to the 
-        actual lifetime ODR tested against the fitted ODR from Gamma CDF function. 
-        A D-statistic (KS-Stat) smaller than the D-criteria value indicates that
-        it fails to reject the null hypothesises, and conclude that the lifetime ODR
-        follows Gamma CDF function.
+        The one sample K-S test tests the null hypothesis that a sample of data
+        comes from a specified distribution. The sample is the defaulted accounts
+        and the observation is the year (or month) in which each account defaults.
+        The Gamma function is fitted as the distribution of the default timing,
+        therefore the test compares two cumulative distribution functions of the
+        default timing over the observed times t = 1, ..., m:
+            1. Actual  : F_actual(t) = actual cumulative ODR(t) / actual cumulative ODR(m).
+            2. Fitted  : F_fitted(t) = fitted cumulative ODR(t) / fitted cumulative ODR(m).
+        D-statistic (KS-Stat) = max |F_actual(t) - F_fitted(t)|.
+        The sample size n is the number of observed defaulted accounts in the pool
+        (Chain-Ladder imputed values are excluded). The D-critical value at 5%
+        significance is taken from the exact table for n <= 50 and 1.358 / sqrt(n)
+        for n > 50. A D-statistic smaller than the D-critical value fails to reject
+        the null hypothesis, and concludes that the default timing follows the
+        fitted Gamma function. The test assesses the shape of the curve only, the
+        level is aligned by the unbias calibration.
 
     Args:
-        actual (dict)   : Input dictionary. Keys are segmentation name corresponding to the pool.
-                          Values are pd.DataFrame contained imputed with weighted Chain-Ladder triangle table (Not run-off).
-                          {keys: values} --> {pool (tuple , str): ODR (np.ndarray)}
-        fitted (dict)   : Input dictionary. Keys are segmentation name corresponding to the pool.
-                          Values are pd.DataFrame contained fitted lifetime ODR.
-                          {keys: values} --> {pool (tuple , str): ODR (np.ndarray)}
+        actual (dict)   : Weighted Chain-Ladder cumulative ODR by pool.
+                          {pool (tuple): cumulative ODR (np.ndarray)}
+        fitted (dict)   : Gamma fitted cumulative ODR by pool.
+                          {pool (tuple): cumulative ODR (np.ndarray)}
+        cohort (dict)   : Cohort table (Cumulative ODR) from cohort_builder() by pool.
+                          The index level "n" is used to count the observed defaults.
+                          {pool (tuple): cohort table (pd.DataFrame)}
 
     Returns:
-        Dictionary: Keys are segmentation name corresponding to the pool.
-                    Values are KS Test results.
-                    {keys: values} --> {
-                                            pool (tuple , str): KS-Test results (dict) --> {
-                                                                                                "n": int,
-                                                                                                "KS-Stat": float,
-                                                                                                "D-Critica": float,
-                                                                                                "Result": str
-                                                                                           }
-                                       }
-
-    Notes:
-        - N/A.
+        dict: {
+            pool (tuple): {
+                "n"          : int   — number of observed defaulted accounts,
+                "KS-Stat"    : float — D-statistic,
+                "D-Critical" : float — D-critical value at 5% significance,
+                "Result"     : str   — "Pass" or "Fail"
+            }
+        }
     """
-    
+
     d_critical = {
         1: 0.975,   2: 0.842, 3: 0.708,  4: 0.624,  5: 0.563,
         6: 0.519,   7: 0.483, 8: 0.454,  9: 0.43,   10: 0.409,
@@ -153,34 +119,28 @@ def lifetime_ks(
         21: 0.287, 22: 0.281, 23: 0.275, 24: 0.269, 25: 0.264,
         26: 0.259, 27: 0.254, 28: 0.25,  29: 0.246, 30: 0.242,
         31: 0.238, 32: 0.234, 33: 0.231, 34: 0.227, 35: 0.224,
-        36: 0.221, 37: 0.218, 38: 0.215, 39: 0.213, 40: 0.21 
+        36: 0.221, 37: 0.218, 38: 0.215, 39: 0.213, 40: 0.21
     }
 
     print("=== Processing ===\n[KS Test for Gamma fitted curves]")
 
     ks_results = {}
 
-    for i, ((pool, c_odr), (_, g_odr)) in enumerate(zip(actual.items(), fitted.items())):
-        
-        # Constant parameters
-        n = len(c_odr) #Test only actual available
-        actual_odr = c_odr[:n]
-        fitted_odr = g_odr[:n]
-        max_odr = max(max(actual_odr), max(fitted_odr))
-        min_odr = min(min(actual_odr), min(fitted_odr))
-        diff = (max_odr - min_odr) / (n - 2)
+    for i, pool in enumerate(actual.keys()):
 
-        # KS Test
-        max_bucket, min_bucket = _bound_bucket(n, start = min_odr, diff_odr = diff)
-        actual_diff = (
-            (actual_odr[None, :] >= min_bucket[:, None]) & \
-            (actual_odr[None, :] < max_bucket[:, None])
-        ).sum(axis = 1).cumsum() / n
-        fitted_diff = (
-            (fitted_odr[None, :] >= min_bucket[:, None]) & \
-            (fitted_odr[None, :] < max_bucket[:, None])
-        ).sum(axis = 1).cumsum() / n
-        ks_stat = np.max(np.abs(actual_diff - fitted_diff))
+        # Default timing distribution over the observed times
+        actual_odr = np.asarray(actual[pool], dtype = float)
+        m = len(actual_odr)
+        fitted_odr = np.asarray(fitted[pool], dtype = float)[:m]
+        actual_cdf = actual_odr / actual_odr[-1]
+        fitted_cdf = fitted_odr / fitted_odr[-1]
+        ks_stat = float(np.max(np.abs(actual_cdf - fitted_cdf)))
+
+        # Number of observed defaulted accounts (Imputed values excluded)
+        table = cohort[pool]
+        last_cum = table.ffill(axis = 1).iloc[:, -1].to_numpy()
+        n_account = table.index.get_level_values("n").to_numpy()
+        n = int(round(np.nansum(last_cum * n_account)))
 
         # Get D-Critical value for the test
         if n > 40 and n <= 45:
@@ -191,21 +151,21 @@ def lifetime_ks(
             d_crit = 1.358 / np.sqrt(n) #Asymptotic critical value at 5% significance
         else:
             d_crit = d_critical[n]
-        
+
         # KS Test Result
-        if ks_stat <= d_crit:
+        if ks_stat < d_crit:
             ks_result = "Pass"
         else:
             ks_result = "Fail"
-        
+
         ks_results[pool] = {
             "n": n,
             "KS-Stat": ks_stat,
-            "D-Critical": d_crit,
+            "D-Critical": float(d_crit),
             "Result": ks_result
         }
         print(f"    [✓] Pool {i}: Segment - {pool}")
-    
+
     return ks_results
 
 # VIF Test for multicollinearity of independence variables

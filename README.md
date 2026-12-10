@@ -144,7 +144,7 @@ Small aggregated outputs (e.g. `monthly_odr.parquet`, `unbias_odr.parquet`, `coh
 #### 1.3 Gamma Fitting
 > Note: The Gamma distribution can be replaced by other statistic distributions such as Weibull distribution. Or even mathematical formula e.g., Nelson Siegel but it needs to transform into correct basis. In this repository, the Gamma distribution is leveraged.
 
-**Parametric Model via Gamma Distribution:** A Gamma distribution is fitted to the projected (extended) cumulative PD term structure for each cohort to remove sampling noise, enforce monotonicity, and obtain a smooth, stable PD curve. In the step, the segments from cohort built might be grouped as a **pool** level in case those segments are unable to build a stable curve by its own.
+**Parametric Model via Gamma Distribution:** A Gamma distribution is fitted to the projected (extended) cumulative PD term structure for each pool (the weighted average of the Chain-Ladder cumulative ODR across cohorts) to remove sampling noise, enforce monotonicity, and obtain a smooth, stable PD curve. In the step, the segments from cohort built might be grouped as a **pool** level in case those segments are unable to build a stable curve by its own.
 
 ```
 [Gamma distribution parameters]
@@ -300,7 +300,7 @@ The MEV Time series may not have a direct relationship with the dependent variab
 After completing the transformation of the MEV(s), preliminary assessments are conducted to further narrow down the candidate variables prior to multivariate analysis. An MEV is performed the single linear regression and retained if the variable meets the following criteria:
 - p-value significant of 5% and;
 - R-Square is higher than 50% and;
-- It demonstrates an intuitive relationship with the dependent variable, with the expected direction of the relationship predefined.
+- It demonstrates an intuitive relationship with the dependent variable, with the expected direction of the relationship predefined. For MEV(s) with an expected sign of "Either", both directions are allowed.
 > Note: MEV(s) that exhibiting either increasing or decreasing trends are permitted to proceed to subsequent analysis steps.
 
 <p align="center">
@@ -317,7 +317,7 @@ Number of passed variables: 229
 One of the commonly used industry methods to assess multicollinearity is variable clustering, which partitions a set of variables into non-overlapping clusters. This technique is implemented using the varclushi-opt library in Python. The objective is to form clusters in which variables are highly correlated with one another while exhibiting low correlation with variables in other clusters.
 > The varclushi-opt can see further details on [varclushi_opt](https://github.com/naenumtou/varclushi_opt/tree/master).
 
-An MEV is performed the cluster analysis and retained if the variable meets the following criteria:
+An MEV is performed the cluster analysis and retained if the variable meets at least one of the following criteria:
 - Top 2 lowest R-Square ratio per cluster
 - Top 2 highest R-Square per cluster
 
@@ -353,17 +353,23 @@ Multiple linear regression is widely used in the industry for predictive modelin
  
 | Category | Description | Common tests | Risk (if not satisfied) | Passed criteria |
 |:---:|---|---|---|:---:|
-| p-value   significant | The p-value of   coefficients are less than or equal to 10% | OLS Regression | p-values is not   statistically significant | < 0.05 |
-| Multicollinearity | Independent   variables are not strongly linearly related | Variance   inflation factor (VIF) | Imprecise   and/or ill-defined coefficient estimates | < 10 |
+| p-value   significant | The p-value of   coefficients are less than 5% | OLS Regression | p-values is not   statistically significant | < 0.05 |
+| Multicollinearity | Independent   variables are not strongly linearly related | Variance   inflation factor (VIF) | Imprecise   and/or ill-defined coefficient estimates | < 5 |
 | Residual   normality | Residuals   follow a normal distribution | Anderson-Darling   test | Inaccurate   p-values | > 0.05 |
 | Residual   homoscedasticity | Variance of   residuals is independent of the fitted value | White test | Inaccurate   p-values | > 0.05 |
 | Residual   autocorrelation | Residuals are   not autocorrelated | Durbin Watson | Inaccurate   p-values; in particular, positive autocorrelation overstates significance of   variables | (1 - 3) |
-| Residual   stationary | (Co-integration)   implying residuals are stationary, i.e. display constant mean and variance   over time | Augmented   Dickey-Fuller test | Inaccurate   p-values and misleading R-Square | < 0.1 |
+| Residual   stationary | (Co-integration)   implying residuals are stationary, i.e. display constant mean and variance   over time | Augmented   Dickey-Fuller test | Inaccurate   p-values and misleading R-Square | <= 0.1 |
 
 </div>
 
+In addition, a candidate model must have R-Square and Adjusted R-Square of at least 50%, coefficients that follow the expected sign, an exceed rate of at most 25% and a breach rate of at most 25% (see Model Back-testing). A model that fails the White test or the Durbin Watson test is still accepted if the p-values from the Heteroscedasticity and Autocorrelation Consistent (HAC, Newey-West) covariance are significant. The candidate models are ranked by Adjusted R-Square.
+
 #### 2.6 Model Back-testing
-The model back-testing of actual ODR and predicted ODR from the regression model have been displayed in the following section. The visualisation of model back-testing in the following:
+The model back-testing compares the actual ODR with the predicted ODR from the regression model using a band of ±2 standard deviations of the predicted ODR:
+- **In-sample (exceed rate):** The share of actual ODR outside the band when the model is fitted on the full development window.
+- **Out-of-sample (breach rate):** The first half of the development window is used as the training window, which rolls forward by 1 month. In each round, the model is re-fitted and the next 12 months are tested. The breach rate is the share of tested observations outside the band.
+
+The visualisation of model back-testing in the following:
 <p align="center">
 <img width="1000" height="600" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/fwl_backtest.png" />
 </p>
@@ -398,7 +404,7 @@ Year 3: 4.13%
 The calibration process is done on logit space of conditional PD while the base cohort curves are computed by cumulative basis. The transformation is done by following formula to perform the calibration and convert back to final result.
 
 $$
-Marginal\ PD = Cumulative\ PD_{t + 1} - Cumulative\ PD_{t}
+Marginal\ PD_{t} = Cumulative\ PD_{t} - Cumulative\ PD_{t - 1}
 $$
 
 $$
@@ -416,6 +422,9 @@ $$
 where;
 
 - $t$ is a time in lifetime period
+- $FWL\ PD$ is the yearly average of the monthly predicted ODR from the forward-looking model in year $t$. After the forecast horizon, the last forecast year is carried forward
+- $TTC\ PD$ is the 1-year cumulative PD of the portfolio (weighted average of the unbias cohort curves)
+- $Delta$ is the optimized adjustment in year $t$ (see Optimization PiT PD)
 
 #### 3.4 Optimization PiT PD
 **Delta for PiT PD:** The optimization process is to minimize overall deviations between the adjusted average PD Curve of portfolio level and segment level PD Curves. In the other words, the forecasting PD from the forward-looking model should represent overall risk of the portfolio since the model has been done based on portfolio level. By separating calibration by segment, it could cause the deviations from portfolio risk. This optimization process of delta is to ensures consistency across segments, avoids distortion of portfolio level risk, and results in optimized lifetime PD term structures that are forward‑looking, unbias, and suitable for IFRS 9 Reporting and risk management use.

@@ -12,7 +12,7 @@
 This repository implements a **cohort-based Probability of Default (PD)** model aligned with IFRS 9 Expected Credit Loss (ECL) Requirements. The model estimates **lifetime marginal PD(s)** by tracking default behavior across origination cohorts and time since origination. It is designed for use in Stage 1, Stage 2, and Stage 3 (Impaired = PD 100%) calculations and supports transparent, auditable credit risk modeling suitable for regulatory and financial reporting.
 
 <p align="center">
-<img width="1536" height="1024" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/29ad6c83-2be6-4b08-b00f-4f8eff2a14f9" />
+<img width="1536" height="1024" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/overview.png" />
 </p>
 
 ## Overview
@@ -67,14 +67,18 @@ pd_cohort_model/
 │   └── raw/
 │       └── mev_data.csv
 ├── images/                                       #Figures exported from notebooks
-│   ├── historical-odr.png
+│   ├── overview.png
+│   ├── unbias_overview.png
 │   ├── unbias_cohort.png
 │   ├── unbias_chain_ladder.png
 │   ├── unbias_gamma_fitting.png
 │   ├── unbias_calibration.png
+│   ├── fwl_overview.png
+│   ├── historical-odr.png
 │   ├── fwl_univariate.png
 │   ├── fwl_multivariate.png
 │   ├── fwl_backtest.png
+│   ├── lifetime_overview.png
 │   ├── lifetime_unbias_curve.png
 │   └── pit_lifetime_comparison.png
 ├── CLAUDE.md                                     #Data storage guidelines
@@ -122,7 +126,7 @@ Small aggregated outputs (e.g. `monthly_odr.parquet`, `unbias_odr.parquet`, `coh
 
 ### 1. Unbias Model
 <p align="center">
-<img width="1691" height="930" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/6631967e-8cf0-4308-95d6-fce603b22a7b" />
+<img width="1691" height="930" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/unbias_overview.png" />
 </p>
 
 #### 1.1 Cohort Building
@@ -220,7 +224,7 @@ where;
 
 ### 2. Forward-looking Model
 <p align="center">
-<img width="1690" height="931" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/fe580c69-d4d4-4728-99f2-ee073f5d786f" />
+<img width="1690" height="931" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/fwl_overview.png" />
 </p>
 
 #### 2.1 Observed Default Rates (ODR)
@@ -229,7 +233,7 @@ where;
 The historical ODR(s) are transformed using a logit function. The logit function converts continuous variables bounded between 0 and 1 into an unbounded (infinite) scale. This transformation is commonly applied to default rates to expand the range of the dependent variable, thereby enhancing its sensitivity and responsiveness in linear regression modeling. As a result, linear regression is preferred over logistic regression, as it allows for a broader set of established statistical tests to assess the model’s technical robustness and overall goodness of fit.
  
 <p align="center">
-<img width="989" height="593" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/40a4b639-9fa2-456b-8454-dda17f9340fb" />
+<img width="989" height="593" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/historical-odr.png" />
 </p>
 
 #### 2.2 Macroeconomics Variables Transformation
@@ -356,7 +360,7 @@ The model back-testing of actual ODR and predicted ODR from the regression model
 
 ### 3. Lifetime Model
 <p align="center">
-<img width="1647" height="955" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="https://github.com/user-attachments/assets/0c231db8-8d81-408a-87b0-d1bf05a735c6" />
+<img width="1647" height="955" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/lifetime_overview.png" />
 </p>
 
 #### 3.1 Cohort Curve Construction

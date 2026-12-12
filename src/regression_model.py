@@ -11,7 +11,7 @@ from statsmodels.stats.diagnostic import spec_white
 from statsmodels.stats.stattools import durbin_watson
 
 from src.plot_function import plot_dep_var, plot_univariate, plot_cluster_timeseries
-from src.stats_testing import vif_test, and_dar_test, adf_test, back_testing, out_sample_test
+from src.stats_testing import vif_test, and_dar_test, coint_test, back_testing, out_sample_test
 
 # Helper function
 # Expanding sign with default rate
@@ -716,7 +716,7 @@ def run_fwl_model(
         return None, None, None
 
     # Staionary
-    if adf_test(model.resid) > config_threhold["stationary"]:
+    if coint_test(model.resid, len(combination)) > config_threhold["stationary"]:
         return None, None, None
     
     # VIF
@@ -753,7 +753,7 @@ def run_fwl_model(
     normal = np.repeat(and_dar_test(model.resid), num_vars)
     heteros = np.repeat(spec_white(model.resid, model.model.exog)[1], num_vars)
     auto_corr = np.repeat(durbin_watson(model.resid), num_vars)
-    station = np.repeat(adf_test(model.resid), num_vars)
+    station = np.repeat(coint_test(model.resid, len(combination)), num_vars)
 
     # For CF Model, the data is Standardized. Need to import parameters for inverse calculation
     if model_method == "CF":

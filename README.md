@@ -358,7 +358,7 @@ Multiple linear regression is widely used in the industry for predictive modelin
 | Residual   normality | Residuals   follow a normal distribution | Anderson-Darling   test | Inaccurate   p-values | > 0.05 |
 | Residual   homoscedasticity | Variance of   residuals is independent of the fitted value | White test | Inaccurate   p-values | > 0.05 |
 | Residual   autocorrelation | Residuals are   not autocorrelated | Durbin Watson | Inaccurate   p-values; in particular, positive autocorrelation overstates significance of   variables | (1 - 3) |
-| Residual   stationary | (Co-integration)   implying residuals are stationary, i.e. display constant mean and variance   over time | Augmented   Dickey-Fuller test | Inaccurate   p-values and misleading R-Square | <= 0.1 |
+| Residual   stationary | (Co-integration)   implying residuals are stationary, i.e. display constant mean and variance   over time | Engle-Granger cointegration test (ADF on residuals with MacKinnon p-value) | Inaccurate   p-values and misleading R-Square | <= 0.1 |
 
 </div>
 
@@ -374,7 +374,7 @@ The visualisation of model back-testing in the following:
 <img width="1000" height="600" alt="การพัฒนาแบบจำลอง IFRS 9 PD Model ตั้งแต่ต้นจนจบ" src="images/fwl_backtest.png" />
 </p>
 
-> Note: MODEL_2338 is selected from the candidate models for illustration. No expert input in this model.
+> Note: MODEL_1357 is selected from the candidate models for illustration. No expert input in this model.
 
 ### 3. Lifetime Model
 <p align="center">
@@ -391,11 +391,11 @@ The visualisation of model back-testing in the following:
 **PD Prediction:** The forward‑looking information is incorporated through outputs from the forward‑looking PD model. The macroeconomic variables is used as input for forecasting time‑varying PD, allowing historical cohort PDs to be adjusted to reflect expected future economic conditions across the projection horizon.
 
 ```
-Final MEV(s): ['BROLP_MA6M_LAG9M', 'COPD_MA9M_LAG3M', 'HHD_C_LAG9M']
+Final MEV(s): ['GDP_MA3M_LAG3M', 'COPD_MA12M', 'HHD_C_LAG6M']
 Forecasting PD
-Year 1: 3.90%
-Year 2: 3.48%
-Year 3: 4.13%
+Year 1: 3.59%
+Year 2: 3.73%
+Year 3: 3.72%
 ```
 
 #### 3.3 Calibration by Logit Approach

@@ -8,6 +8,7 @@ from statsmodels.stats.outliers_influence import variance_inflation_factor
 from scipy.stats import norm
 from statsmodels.stats.diagnostic import normal_ad
 from statsmodels.tsa.stattools import adfuller
+from statsmodels.tsa.adfvalues import mackinnonp
 from scipy.special import expit
 
 warnings.simplefilter(action = 'ignore', category = pd.errors.PerformanceWarning)
@@ -235,29 +236,36 @@ def and_dar_test(
 
     return p_value
 
-# ADF Test for residual stationary (Co-integrated)
-def adf_test(
-    residual: pd.Series
+# Engle-Granger Test for residual stationary (Co-integrated)
+def coint_test(
+    residual: pd.Series,
+    n_vars: int
 ) -> float:
-    
+
     """
-    Augmented Dickey-Fuller Test for residual stationary.
+    Engle-Granger Cointegration Test for residual stationary.
 
     Description:
-        The time series model is generally required staionary variables in the model.
+        The time series model is generally required stationary variables in the model.
         However, it might limit the comprehensive combination if selecting only stationary variables.
 
         The Engle-Granger Cointegration methodology is leveraged two-stages regression as following.
         First, assuming all independence variables are unit-root (non-stationary).
-        Second, using the linear combination of independence variables run regression.
-        Third, ADF testing on model residuals instead of each independence variables.
+        Second, using the linear combination of independence variables run regression (With intercept).
+        Third, ADF testing on model residuals (No constant and no trend) instead of each independence variables.
         If the residuals are stationary, the independence variables are cointegrated.
 
+        The residuals come from an OLS fit that minimises their variance, so the standard
+        Dickey-Fuller critical values overstate stationarity. The p-value is taken from the
+        MacKinnon (2010) response surface for cointegration with N = n_vars + 1 variables,
+        which is equivalent to statsmodels coint(y, X, trend = "c").
+
     Args:
-        residual (pd.Series): Model residual from statsmodels.
+        residual (pd.Series) : Model residual from statsmodels (OLS with intercept).
+        n_vars (int)         : Number of independent variables in the model (Excluding intercept).
 
     Returns:
-        Float: p-value.
+        float: p-value.
 
     Notes:
         - If the p-value is less than or equal to (<=) 0.1, the residual is stationary.
@@ -268,14 +276,19 @@ def adf_test(
             - The results can be sensitive to the choice of the dependent variable in the cointegrating regression.
     """
 
-    _, p_value, _, _, _, _ = adfuller(
+    adf_stat = adfuller(
         residual,
         maxlag = None,
         regression = "n", #No constant and No trend.
         autolag = "AIC"
+    )[0]
+    p_value = mackinnonp(
+        adf_stat,
+        regression = "c", #Intercept in the cointegrating regression.
+        N = n_vars + 1
     )
 
-    return p_value
+    return float(p_value)
 
 # Back-testing
 def back_testing(
